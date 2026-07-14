@@ -5,7 +5,7 @@ from sentence_transformers import SentenceTransformer
 from ingestion.application.ports.embedding_service import EmbeddingService
 
 _PASSAGE_PREFIX = "passage: "  # обязательный префикс для e5-моделей при индексации
-
+_QUERY_PREFIX = "query: " 
 
 class E5EmbeddingService(EmbeddingService):
     """Генерирует эмбеддинги через multilingual-e5-small."""
@@ -31,3 +31,8 @@ class E5EmbeddingService(EmbeddingService):
         prefixed_texts = [f"{_PASSAGE_PREFIX}{text}" for text in texts]
         embeddings = self._model.encode(prefixed_texts, normalize_embeddings=True)
         return [embedding.tolist() for embedding in embeddings]
+    
+    def embed_query(self, text: str) -> list[float]:
+        embedding = self._model.encode(f"{_QUERY_PREFIX}{text}", normalize_embeddings=True)
+        return embedding.tolist()
+ 

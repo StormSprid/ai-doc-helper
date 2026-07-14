@@ -13,6 +13,16 @@ class Chunk:
     embedding: list[float] | None = None
     id: UUID | None = None
 
+@dataclass
+class RetrievedChunk:
+    content: str
+    section_title: str
+    category: str
+    document_title: str
+    version: str | None
+    updated_at: date
+    score: float
+
 
 @dataclass
 class Document:

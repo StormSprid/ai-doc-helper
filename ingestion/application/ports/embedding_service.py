@@ -7,3 +7,7 @@ class EmbeddingService(ABC):
     @abstractmethod
     def embed_passages(self, texts: list[str]) -> list[list[float]]:
         raise NotImplementedError
+
+    @abstractmethod
+    def embed_query(self, text: str) -> list[float]:
+        raise NotImplementedError
