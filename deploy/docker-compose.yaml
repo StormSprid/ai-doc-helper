@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: smartbank_rag_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rag_admin
+      POSTGRES_PASSWORD: rag_password
+      POSTGRES_DB: smartbank_rag
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag_admin -d smartbank_rag"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

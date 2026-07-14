@@ -1,0 +1,26 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date
+from uuid import UUID
+
+
+@dataclass
+class Chunk:
+    section_title: str
+    content: str
+    chunk_index: int
+    embedding: list[float] | None = None
+    id: UUID | None = None
+
+
+@dataclass
+class Document:
+    title: str
+    category: str
+    doc_type: str
+    raw_content: str
+    version: str | None
+    updated_at: date
+    chunks: list[Chunk] = field(default_factory=list)
+    id: UUID | None = None

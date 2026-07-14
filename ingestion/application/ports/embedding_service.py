@@ -1,0 +1,9 @@
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+
+
+class EmbeddingService(ABC):
+    @abstractmethod
+    def embed_passages(self, texts: list[str]) -> list[list[float]]:
+        raise NotImplementedError

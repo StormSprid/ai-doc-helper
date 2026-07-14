@@ -1,0 +1,18 @@
+
+.venv/
+__pycache__/
+*.pyc
+
+.env
+.env.*
+
+
+deploy/pgdata/
+*.pgdata
+
+# IDE
+.idea/
+.vscode/
+
+# Модели, скачанные sentence-transformers (кэш HuggingFace)
+.cache/
