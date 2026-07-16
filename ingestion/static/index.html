@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Em-AI-L</title>
+<style>
+  :root {
+    --bg:      #0B0E14;
+    --panel:   #131826;
+    --border:  #232A3B;
+    --text:    #E7EAF0;
+    --muted:   #8890A3;
+    --green:   #3ECF8E;
+    --amber:   #F2B84B;
+    --red:     #E05C5C;
+    --mono:    ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --ui:      system-ui, -apple-system, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--ui);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    flex-shrink: 0;
+  }
+  header .logo {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--green);
+    letter-spacing: 0.04em;
+  }
+  header .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 1px 7px;
+    border-radius: 3px;
+  }
+
+  /* ── Layout ── */
+  .layout {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    height: calc(100vh - 49px);
+  }
+
+  /* ── Sidebar ── */
+  aside {
+    width: 240px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    overflow: hidden;
+  }
+  aside .sidebar-header {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  #history-list {
+    list-style: none;
+    overflow-y: auto;
+    flex: 1;
+  }
+  #history-list:empty::after {
+    content: "no history yet";
+    display: block;
+    padding: 14px 16px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  #history-list li {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.1s, background 0.1s;
+  }
+  #history-list li:hover { color: var(--text); background: #1a2033; }
+  #history-list li.active { color: var(--green); }
+
+  /* ── Main ── */
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── Input bar ── */
+  .input-bar {
+    display: flex;
+    gap: 10px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    background: var(--panel);
+  }
+  #question-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--ui);
+    font-size: 14px;
+    padding: 9px 13px;
+    border-radius: 4px;
+    resize: none;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  #question-input:focus { border-color: #3a4560; }
+  #question-input::placeholder { color: var(--muted); }
+  #ask-btn {
+    background: #1c2a44;
+    color: var(--green);
+    border: 1px solid #2a3f5f;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  #ask-btn:hover:not(:disabled) { background: #243356; border-color: #3a5280; }
+  #ask-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── Result area ── */
+  #result-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+  }
+
+  .placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  /* ── Loading ── */
+  .loading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 40px 0;
+  }
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--border);
+    border-top-color: var(--green);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Error ── */
+  .error-box {
+    border: 1px solid #5c2a2a;
+    background: #1e1010;
+    padding: 14px 16px;
+    border-radius: 4px;
+    color: var(--red);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  /* ── Result card ── */
+  .result-card { display: flex; flex-direction: column; gap: 24px; }
+
+  /* status bar */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 3px 10px;
+    border-radius: 3px;
+  }
+  .badge.answered { background: #0e2e20; color: var(--green); border: 1px solid #1a4d35; }
+  .badge.escalated { background: #2e220a; color: var(--amber); border: 1px solid #4d3a12; }
+  .meta {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .meta span { color: var(--text); }
+
+  /* faithfulness bar */
+  .faithfulness-block { display: flex; flex-direction: column; gap: 6px; }
+  .faithfulness-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+  .faithfulness-label .score { color: var(--text); }
+  .faith-bar {
+    display: flex;
+    gap: 2px;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .faith-seg {
+    flex: 1;
+    transition: opacity 0.2s;
+  }
+  .faith-seg:hover { opacity: 0.7; }
+  .faith-seg.supported   { background: var(--green); }
+  .faith-seg.unsupported { background: var(--amber); }
+
+  /* section heading */
+  .section-heading {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+
+  /* question display */
+  .q-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .q-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .q-text {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* answer highlight */
+  .answer-highlight {
+    border-left: 3px solid var(--green);
+    background: #0d1f14;
+    padding: 16px 20px;
+    border-radius: 0 4px 4px 0;
+  }
+  .answer-highlight.escalated {
+    border-left-color: var(--amber);
+    background: #1c160a;
+  }
+  .answer-text {
+    white-space: pre-wrap;
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--text);
+  }
+
+  /* sources */
+  .sources-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .source-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 9px 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+  .source-title { font-weight: 500; color: var(--text); }
+  .source-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .source-meta .cat {
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 10px;
+  }
+
+  /* attribution */
+  .stmt-list { display: flex; flex-direction: column; gap: 6px; }
+  .stmt-row {
+    display: flex;
+    gap: 0;
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--panel);
+    border: 1px solid var(--border);
+  }
+  .stmt-stripe {
+    width: 4px;
+    flex-shrink: 0;
+  }
+  .stmt-stripe.supported   { background: var(--green); }
+  .stmt-stripe.unsupported { background: var(--amber); }
+  .stmt-body {
+    padding: 9px 12px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .stmt-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .stmt-ok   { color: var(--green); font-weight: 600; }
+  .stmt-fail { color: var(--amber); font-weight: 600; }
+  .stmt-sim  { color: var(--muted); }
+  .stmt-text { font-size: 13px; color: var(--text); line-height: 1.55; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo">Em-AI-L</span>
+  <span class="tag">internal debug console</span>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="sidebar-header">Recent</div>
+    <ul id="history-list"></ul>
+  </aside>
+
+  <main>
+    <div class="input-bar">
+      <textarea
+        id="question-input"
+        rows="2"
+        placeholder="Введите вопрос клиента банка..."
+        autofocus
+      ></textarea>
+      <button id="ask-btn" type="button">Ask →</button>
+    </div>
+
+    <div id="result-area">
+      <div class="placeholder">задайте вопрос, чтобы увидеть результат пайплайна</div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  const history = []; // [{question, result}]
+
+  const inputEl   = document.getElementById('question-input');
+  const btnEl     = document.getElementById('ask-btn');
+  const resultEl  = document.getElementById('result-area');
+  const historyEl = document.getElementById('history-list');
+
+  // ── Submit ──────────────────────────────────────────────────────────────
+
+  function submit() {
+    const question = inputEl.value.trim();
+    if (!question) return;
+    sendQuestion(question);
+  }
+
+  btnEl.addEventListener('click', submit);
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit();
+  });
+
+  // ── API call ─────────────────────────────────────────────────────────────
+
+  async function sendQuestion(question) {
+    setLoading(true);
+    renderLoading();
+
+    try {
+      const resp = await fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question }),
+      });
+
+      const data = await resp.json();
+
+      if (!resp.ok) {
+        renderError(data.detail || `HTTP ${resp.status}`);
+        return;
+      }
+
+      pushHistory(question, data);
+      renderResult(data);
+    } catch (err) {
+      renderError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // ── History ──────────────────────────────────────────────────────────────
+
+  function pushHistory(question, result) {
+    history.unshift({ question, result });
+    if (history.length > 10) history.pop();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    historyEl.innerHTML = '';
+    history.forEach((item, idx) => {
+      const li = document.createElement('li');
+      li.textContent = item.question;
+      if (idx === 0) li.classList.add('active');
+      li.addEventListener('click', () => {
+        inputEl.value = item.question;
+        renderResult(item.result);
+        historyEl.querySelectorAll('li').forEach((el, i) => {
+          el.classList.toggle('active', i === idx);
+        });
+      });
+      historyEl.appendChild(li);
+    });
+  }
+
+  // ── State ────────────────────────────────────────────────────────────────
+
+  function setLoading(on) {
+    btnEl.disabled = on;
+    inputEl.disabled = on;
+  }
+
+  // ── Renderers ────────────────────────────────────────────────────────────
+
+  function renderLoading() {
+    resultEl.innerHTML = '';
+    const wrap = div('loading');
+    wrap.innerHTML = '<div class="spinner"></div><span>обработка запроса...</span>';
+    resultEl.appendChild(wrap);
+  }
+
+  function renderError(msg) {
+    resultEl.innerHTML = '';
+    const box = div('error-box');
+    box.textContent = `error: ${msg}`;
+    resultEl.appendChild(box);
+  }
+
+  function renderResult(data) {
+    resultEl.innerHTML = '';
+
+    const card = div('result-card');
+
+    // ── Question ──
+    const qBlock = div('q-block');
+    const qLabel = div('q-label'); qLabel.textContent = 'Question';
+    const qText  = div('q-text');  qText.textContent  = data.question;
+    qBlock.appendChild(qLabel);
+    qBlock.appendChild(qText);
+    card.appendChild(qBlock);
+
+    // ── Answer (prominent) ──
+    const answerHighlight = div('answer-highlight' + (data.escalated ? ' escalated' : ''));
+    const answerText = div('answer-text');
+    answerText.textContent = data.answer_text;
+    answerHighlight.appendChild(answerText);
+    card.appendChild(answerHighlight);
+
+    // ── Status bar ──
+    const statusBar = div('status-bar');
+
+    const badge = div('badge ' + (data.escalated ? 'escalated' : 'answered'));
+    badge.textContent = data.escalated ? 'ESCALATED' : 'ANSWERED';
+    statusBar.appendChild(badge);
+
+    const meta = div('meta');
+    meta.innerHTML =
+      `<span>${data.latency_seconds.toFixed(3)}s</span>` +
+      `  ·  faithfulness <span>${(data.grounding.faithfulness_score * 100).toFixed(0)}%</span>`;
+    statusBar.appendChild(meta);
+
+    card.appendChild(statusBar);
+
+    // ── Faithfulness bar ──
+    const stmts = data.grounding.statements;
+    if (stmts.length > 0) {
+      const fbBlock = div('faithfulness-block');
+
+      const fbLabel = div('faithfulness-label');
+      fbLabel.innerHTML =
+        '<span>statement coverage</span>' +
+        `<span class="score">${stmts.filter(s => s.is_supported).length} / ${stmts.length} supported</span>`;
+      fbBlock.appendChild(fbLabel);
+
+      const bar = div('faith-bar');
+      stmts.forEach(s => {
+        const seg = div('faith-seg ' + (s.is_supported ? 'supported' : 'unsupported'));
+        seg.title = `${s.is_supported ? 'OK' : 'not supported'} · sim ${s.similarity.toFixed(2)} · ${s.statement.slice(0, 80)}`;
+        bar.appendChild(seg);
+      });
+      fbBlock.appendChild(bar);
+      card.appendChild(fbBlock);
+    }
+
+    // ── Sources ──
+    if (data.sources.length > 0) {
+      const sourcesBlock = div('');
+      sourcesBlock.appendChild(sectionHeading(`Sources (${data.sources.length})`));
+      const grid = div('sources-grid');
+      data.sources.forEach(src => {
+        const row = div('source-row');
+        row.innerHTML =
+          `<span class="source-title">${esc(src.document_title)}</span>` +
+          `<span class="source-meta">` +
+            (src.version ? `<span>v${esc(src.version)}</span>` : '') +
+            `<span>${esc(src.updated_at)}</span>` +
+            `<span class="cat">${esc(src.category)}</span>` +
+            `<span style="margin-left:auto;color:var(--muted)">${src.score.toFixed(3)}</span>` +
+          `</span>`;
+        grid.appendChild(row);
+      });
+      sourcesBlock.appendChild(grid);
+      card.appendChild(sourcesBlock);
+    }
+
+    // ── Statement attribution ──
+    if (stmts.length > 0) {
+      const attrBlock = div('');
+      attrBlock.appendChild(sectionHeading(`Attribution (${stmts.length} statements)`));
+      const list = div('stmt-list');
+      stmts.forEach(s => {
+        const cls = s.is_supported ? 'supported' : 'unsupported';
+        const row = div('stmt-row');
+
+        const stripe = div('stmt-stripe ' + cls);
+        row.appendChild(stripe);
+
+        const body = div('stmt-body');
+
+        const header = div('stmt-header');
+        if (s.is_supported) {
+          header.innerHTML =
+            `<span class="stmt-ok">OK</span>` +
+            `<span class="stmt-sim">sim ${s.similarity.toFixed(3)}</span>`;
+        } else {
+          header.innerHTML =
+            `<span class="stmt-fail">NOT SUPPORTED</span>` +
+            `<span class="stmt-sim">sim ${s.similarity.toFixed(3)}</span>`;
+        }
+        body.appendChild(header);
+
+        const text = div('stmt-text');
+        text.textContent = s.statement;
+        body.appendChild(text);
+
+        row.appendChild(body);
+        list.appendChild(row);
+      });
+      attrBlock.appendChild(list);
+      card.appendChild(attrBlock);
+    }
+
+    resultEl.appendChild(card);
+  }
+
+  // ── Helpers ──────────────────────────────────────────────────────────────
+
+  function div(cls) {
+    const el = document.createElement('div');
+    if (cls) el.className = cls;
+    return el;
+  }
+
+  function sectionHeading(text) {
+    const el = document.createElement('div');
+    el.className = 'section-heading';
+    el.textContent = text;
+    return el;
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+})();
+</script>
+</body>
+</html>

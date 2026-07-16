@@ -11,6 +11,8 @@ sentence-transformers = "^3.0"
 psycopg = { version = "^3.2", extras = ["binary"] }
 pgvector = "^0.3"
 python-dotenv = "^1.0"
+fastapi = "^0.115"
+uvicorn = {extras = ["standard"], version = "^0.51.0"}
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0"
