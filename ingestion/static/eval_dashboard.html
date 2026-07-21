@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="utf-8">
+    <title>Em-AI-L — Eval Dashboard</title>
+    <style>
+        :root {
+            --bg: #0B0E14;
+            --panel: #131826;
+            --border: #232A3B;
+            --text: #E7EAF0;
+            --muted: #8890A3;
+            --teal: #3ECF8E;
+            --amber: #F2B84B;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            margin: 0;
+            padding: 32px;
+        }
+
+        h1 {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0 0 24px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        button {
+            background: var(--teal);
+            color: #0B0E14;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 20px;
+            font-family: inherit;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            background: var(--muted);
+            cursor: not-allowed;
+        }
+
+        .bar-track {
+            background: #0B0E14;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            height: 20px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+
+        .bar-fill {
+            background: var(--teal);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .status-label {
+            color: var(--muted);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .metric {
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px;
+        }
+
+        .metric-value {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .metric-label {
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+            gap: 12px;
+        }
+
+        .row:last-child {
+            border-bottom: none;
+        }
+
+        .row span:first-child {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .badge-ok {
+            background: rgba(62, 207, 142, 0.15);
+            color: var(--teal);
+        }
+
+        .badge-escalated {
+            background: rgba(242, 184, 75, 0.15);
+            color: var(--amber);
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Em-AI-L — Eval Dashboard</h1>
+
+    <div class="panel">
+        <button id="start-btn" onclick="startEval()">Start Eval Run</button>
+        <div class="status-label" style="margin-top:12px;" id="status-label">idle</div>
+        <div class="bar-track">
+            <div class="bar-fill" id="bar-fill"></div>
+        </div>
+    </div>
+
+    <div class="panel" id="summary-panel" style="display:none;">
+        <div class="status-label">Summary</div>
+        <div class="metrics" id="metrics"></div>
+    </div>
+
+    <div class="panel">
+        <div class="status-label">Live results (last 20)</div>
+        <div id="results"></div>
+    </div>
+
+    <script>
+        async function startEval() {
+            document.getElementById('start-btn').disabled = true;
+            await fetch('/api/start', { method: 'POST' });
+            poll();
+        }
+
+        async function poll() {
+            const res = await fetch('/api/status');
+            const state = await res.json();
+
+            document.getElementById('status-label').textContent = state.status + (state.error ? (': ' + state.error) : '');
+            const pct = state.total ? Math.round(100 * state.processed / state.total) : 0;
+            document.getElementById('bar-fill').style.width = pct + '%';
+
+            const resultsEl = document.getElementById('results');
+            resultsEl.innerHTML = state.results.slice().reverse().map(r => `
+    <div class="row">
+      <span>${r.question.slice(0, 70)}</span>
+      <span class="badge ${r.escalated ? 'badge-escalated' : 'badge-ok'}">${r.escalated ? 'ESCALATED' : 'OK'}</span>
+      <span>${r.top1_hit ? 'hit@1' : (r.any_hit ? 'hit' : 'MISS')}</span>
+      <span>${r.faithfulness_score.toFixed(2)}</span>
+      <span>${r.latency_seconds.toFixed(1)}s</span>
+    </div>
+  `).join('');
+
+            if (state.summary) {
+                document.getElementById('summary-panel').style.display = 'block';
+                document.getElementById('metrics').innerHTML = `
+      <div class="metric"><div class="metric-value">${state.summary.n}</div><div class="metric-label">Questions</div></div>
+      <div class="metric"><div class="metric-value">${(state.summary.top1_hit_rate * 100).toFixed(0)}%</div><div class="metric-label">Hit rate @1</div></div>
+      <div class="metric"><div class="metric-value">${(state.summary.any_hit_rate * 100).toFixed(0)}%</div><div class="metric-label">Hit rate @topK</div></div>
+      <div class="metric"><div class="metric-value">${state.summary.avg_faithfulness.toFixed(2)}</div><div class="metric-label">Avg faithfulness</div></div>
+      <div class="metric"><div class="metric-value">${(state.summary.escalation_rate * 100).toFixed(0)}%</div><div class="metric-label">Escalation rate</div></div>
+      <div class="metric"><div class="metric-value">${state.summary.avg_latency_seconds.toFixed(1)}s</div><div class="metric-label">Avg latency</div></div>
+    `;
+            }
+
+            if (state.status === 'running') {
+                setTimeout(poll, 2000);
+            } else {
+                document.getElementById('start-btn').disabled = false;
+            }
+        }
+
+        poll();
+    </script>
+</body>
+
+</html>
