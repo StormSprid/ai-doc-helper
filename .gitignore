@@ -14,5 +14,5 @@ deploy/pgdata/
 .idea/
 .vscode/
 
-# Модели, скачанные sentence-transformers (кэш HuggingFace)
-.cache/
+
+.cache/red_team_results.csv
